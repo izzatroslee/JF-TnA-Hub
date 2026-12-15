@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Issue & Evaluation Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-dvh lg:h-full flex flex-col overflow-x-hidden lg:overflow-hidden text-slate-800">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 z-10 flex-shrink-0">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-20 lg:h-20 py-2 lg:py-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+            <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                <img src="https://static.wixstatic.com/media/c2e387_8eb00040440241cfadcc49f587c22e3a~mv2.png/v1/crop/x_9,y_0,w_568,h_162/fill/w_164,h_47,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/JF%20Logo.png" 
+                     alt="JF Logo" 
+                     class="h-8 sm:h-10 w-auto object-contain flex-shrink-0"
+                     onerror="this.style.display='none'">
+                <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
+                <h1 class="text-sm sm:text-xl lg:text-3xl font-bold tracking-tight text-slate-700 leading-tight truncate">
+                    SUPPORT & EVALUATION HUB
+                </h1>
+            </div>
+            
+            <div class="flex items-center flex-wrap gap-2 w-full lg:w-auto justify-between lg:justify-end">
+                <!-- Main Tab Switcher -->
+                <div class="bg-slate-100 p-1 rounded-xl flex space-x-1 border border-slate-200 flex-shrink-0">
+                    <button onclick="switchMainTab('issues')" id="tab-issues" class="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-all flex items-center space-x-1.5 whitespace-nowrap bg-white text-teal-600 shadow-sm">
+                        <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+                        <span>Issue</span>
+                    </button>
+                    <button onclick="switchMainTab('evaluations')" id="tab-evaluations" class="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-all flex items-center space-x-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i data-lucide="activity" class="w-4 h-4 flex-shrink-0"></i>
+                        <span>Evaluation</span>
+                    </button>
+                </div>
+
+                <!-- Action & Security Buttons -->
+                <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 lg:border-l lg:border-slate-200 lg:pl-3">
+                    <!-- Security Mode Toggle Button -->
+                    <button id="lockToggleBtn" onclick="toggleSecurityMode()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100">
+                        <i id="lockIcon" data-lucide="lock" class="w-4 h-4 flex-shrink-0"></i>
+                        <span id="lockStatusText">View-Only</span>
+                    </button>
+
+                    <!-- Add Button -->
+                    <button id="btn-add-item" onclick="openModal()" class="hidden bg-teal-600 hover:bg-teal-700 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap">
+                        <i data-lucide="plus" class="w-4 h-4 flex-shrink-0"></i>
+                        <span id="btn-add-text">New</span>
+                    </button>
+                    <button onclick="syncCloudData(true)" title="Sync Latest Data from Cloud / Server" class="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition-all flex-shrink-0">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openCloudConfigModal()" id="cloudConfigBtn" title="Configure Cloud Auto-Save (Supabase)" class="px-2.5 py-1.5 sm:py-2 text-xs font-medium rounded-xl border transition-all flex items-center space-x-1.5 whitespace-nowrap bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">
+                        <i id="cloudStatusIcon" data-lucide="cloud-off" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>
+                        <span id="cloudStatusText" class="hidden sm:inline">Local</span>
+                    </button>
+                    <button onclick="openExportModal()" title="Export JSON Data" class="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition-all flex-shrink-0">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                    </button>
+                    <label title="Import JSON Data" class="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition-all cursor-pointer flex-shrink-0">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col overflow-x-hidden lg:overflow-hidden bg-slate-50">
+        
+        <!-- MASTER COLLAPSIBLE DASHBOARD (Includes KPI Cards, Analytics & Trends Plots) -->
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 flex-shrink-0 transition-all shadow-sm">
+            <div class="max-w-7xl mx-auto space-y-3">
+                <!-- Master Dashboard Accordion Header Bar -->
+                <button onclick="toggleMasterDashboard()" class="w-full flex items-center justify-between py-1.5 px-3 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-all group">
+                    <div class="flex items-center space-x-2.5 text-slate-800 font-bold text-sm">
+                        <div class="p-1.5 bg-teal-600 text-white rounded-lg shadow-sm">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        </div>
+                        <span id="master-dashboard-header-title">Analytics Dashboard</span>
+                        <span id="master-dashboard-status-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-200 text-slate-600">Collapsed</span>
+                    </div>
+                    <div class="flex items-center space-x-2 text-slate-500 font-medium text-xs">
+                        <span id="master-dashboard-toggle-text">Expand Analytics & KPIs</span>
+                        <i id="master-dashboard-toggle-icon" data-lucide="chevron-down" class="w-4 h-4 transition-transform group-hover:scale-110"></i>
+                    </div>
+                </button>
+
+                <!-- Collapsible Master Body -->
+                <div id="master-dashboard-body" class="hidden space-y-4 pt-1 transition-all">
+                    <!-- KPI Cards Section -->
+                    <div id="kpi-container" class="flex flex-col space-y-3 w-full">
+                        <!-- Dynamically Injected KPI Cards Grid -->
+                    </div>
+
+                    <!-- Charts Grid: Monthly Trends + Company Distribution (New Analytics Feature) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <!-- Monthly Trends Bar Chart -->
+                        <div class="lg:col-span-2 border border-slate-200 rounded-xl bg-slate-50/50 p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center space-x-2 text-xs font-bold text-slate-700">
+                                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-teal-600"></i>
+                                    <span id="chart-dashboard-title">Monthly History Dashboard</span>
+                                </div>
+                            </div>
+                            <div class="h-60 w-full relative">
+                                <canvas id="monthlyTrendsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Top Customer Companies Analytics Chart (New Chart Feature) -->
+                        <div class="border border-slate-200 rounded-xl bg-slate-50/50 p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center space-x-2 text-xs font-bold text-slate-700">
+                                    <i data-lucide="pie-chart" class="w-4 h-4 text-teal-600"></i>
+                                    <span>Top Companies</span>
+                                </div>
+                            </div>
+                            <div class="h-60 w-full relative flex items-center justify-center">
+                                <canvas id="companyDistributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECOND ROW: Search & Advanced Filters Bar -->
+        <div class="bg-slate-100/90 border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 flex-shrink-0">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+                <!-- Search Input -->
+                <div class="relative w-full md:w-72 flex-shrink-0">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="searchInput" oninput="filterData()" placeholder="Search product, PIC, company..." class="w-full pl-10 pr-4 py-2 bg-white border border-slate-300/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm transition-all placeholder:text-slate-400">
+                </div>
+
+                <!-- Dropdown Filters Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full md:flex-1 md:max-w-3xl">
+                    <div class="relative">
+                        <select id="filterPic" onchange="filterData()" class="w-full px-3 py-2 bg-white border border-slate-300/80 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm font-medium transition-all cursor-pointer">
+                            <option value="">All PICs</option>
+                        </select>
+                    </div>
+                    <div class="relative">
+                        <select id="filterCompany" onchange="filterData()" class="w-full px-3 py-2 bg-white border border-slate-300/80 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm font-medium transition-all cursor-pointer">
+                            <option value="">All Companies</option>
+                        </select>
+                    </div>
+                    <div class="relative">
+                        <select id="filterStatus" onchange="filterData()" class="w-full px-3 py-2 bg-white border border-slate-300/80 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm font-medium transition-all cursor-pointer">
+                            <option value="">All Statuses</option>
+                        </select>
+                    </div>
+                    <div class="relative">
+                        <select id="filterMonth" onchange="filterData()" class="w-full px-3 py-2 bg-white border border-slate-300/80 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm font-medium transition-all cursor-pointer">
+                            <option value="">All Months (Logged)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Reset Filters Button -->
+                <div class="flex items-center w-full md:w-auto justify-end">
+                    <button onclick="resetFilters()" class="w-full md:w-auto px-3.5 py-2 text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 rounded-xl shadow-sm transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Reset Filters</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Selection Quick Summary Banner -->
+        <div id="filterSummaryBar" class="bg-teal-50/90 border-b border-teal-100 px-4 sm:px-6 lg:px-8 py-2 text-xs font-medium text-teal-800 transition-all flex items-center justify-between">
+            <div class="max-w-7xl mx-auto w-full flex items-center justify-between flex-wrap gap-2" id="filterSummaryContent">
+                <!-- Injected via JavaScript -->
+            </div>
+        </div>
+
+        <!-- Board Area -->
+        <div class="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">
+            <div id="kanban-board" class="flex flex-col space-y-6 max-w-7xl mx-auto">
+                <!-- Injected horizontal rows -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Modal for Add / Edit -->
+    <div id="itemModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Add New Issue</h3>
+                <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200 transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="itemForm" onsubmit="saveItem(event)" class="p-6 overflow-y-auto flex-1 space-y-4 custom-scrollbar">
+                <input type="hidden" id="itemId">
+                <input type="hidden" id="itemType" value="issue">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1" id="label-product">Product Complained</label>
+                        <input type="text" id="product" placeholder="e.g. Alpha-K G3" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Assigned T&A</label>
+                        <input type="text" id="pic" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Designer</label>
+                        <input type="text" id="dndPic" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Sales</label>
+                        <input type="text" id="smPic" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1" id="label-company">Company Name</label>
+                        <input type="text" id="companyName" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Location</label>
+                        <input type="text" id="companyLocation" placeholder="e.g. Penang, Malaysia" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Product Number</label>
+                        <input type="text" id="productNumber" placeholder="e.g. AS-CS-1234-E" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Device</label>
+                        <input type="text" id="device" placeholder="e.g. QFN 4x4 32L 0.4P" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1" id="label-details">Feedback Details / Objectives</label>
+                    <textarea id="feedbackDetails" rows="2" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50"></textarea>
+                </div>
+
+                <div id="issue-specific-fields" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Action Taken</label>
+                        <textarea id="actionTaken" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Root Cause</label>
+                        <textarea id="rootCause" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50"></textarea>
+                    </div>
+                </div>
+
+                <div id="eval-specific-fields" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Current Findings / Status Notes</label>
+                        <textarea id="currentFindings" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Next Steps / Action Plan</label>
+                        <textarea id="nextSteps" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50"></textarea>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1" id="label-date-1">Feedback Date</label>
+                        <input type="date" id="date1" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div id="date2-container">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Date of Respond</label>
+                        <input type="date" id="date2" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                    <div id="date3-container">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Date of Closure</label>
+                        <input type="date" id="date3" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+                        <select id="statusSegment" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50/50">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-100 transition-all">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-medium shadow-sm transition-all">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600">Are you sure you want to delete this record?</p>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-100 transition-all">Cancel</button>
+                <button id="confirmBtn" onclick="closeConfirmModal(true)" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition-all">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Auth Password Modal -->
+    <div id="authModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-center space-x-3 text-slate-900">
+                <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                    <i data-lucide="shield-lock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold">Unlock Edit Access</h3>
+                    <p class="text-xs text-slate-500">Enter administrator password to enable editing.</p>
+                </div>
+            </div>
+            <div>
+                <input type="password" id="authPasswordInput" placeholder="Password" onkeydown="if(event.key==='Enter') verifyUnlockPassword()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <p id="authErrorMsg" class="text-xs text-rose-600 mt-1.5 hidden font-medium">Incorrect password. Please try again.</p>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeAuthModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium hover:bg-slate-100 transition-all">Cancel</button>
+                <button onclick="verifyUnlockPassword()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-medium transition-all shadow-sm">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options & Folder Save Location Modal -->
+    <div id="exportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center space-x-3 text-slate-900">
+                <div class="p-2.5 bg-teal-50 text-teal-600 rounded-xl">
+                    <i data-lucide="upload" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold">Export Backup Data</h3>
+                    <p class="text-xs text-slate-500">Save export file to custom location or encryption</p>
+                </div>
+            </div>
+
+            <!-- Folder / Storage Path Picker UI -->
+            <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="folder" class="w-4 h-4 text-teal-600"></i>
+                        <span>Save Location / Directory:</span>
+                    </label>
+                    <button type="button" onclick="browseExportDirectory()" class="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-slate-100 text-teal-700 border border-slate-200 rounded-lg shadow-sm transition-all flex items-center space-x-1">
+                        <i data-lucide="folder-search" class="w-3.5 h-3.5"></i>
+                        <span>Browse...</span>
+                    </button>
+                </div>
+                <div class="text-xs font-mono text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-lg truncate" id="exportFolderPathDisplay">
+                    [Default Browser Downloads / Same HTML Directory]
+                </div>
+                <p class="text-[11px] text-slate-500 leading-tight" id="exportFolderNote">
+                    Click <b>Browse...</b> to pick a specific directory or save file directly to your workspace folder.
+                </p>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <label class="flex items-center space-x-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="encryptExportCheckbox" onchange="document.getElementById('exportPasswordContainer').classList.toggle('hidden', !this.checked)" class="rounded text-teal-600 focus:ring-teal-500">
+                    <span>Password Protect Backup</span>
+                </label>
+                <div id="exportPasswordContainer" class="space-y-1 hidden">
+                    <input type="password" id="exportPasswordInput" onkeydown="if(event.key==='Enter') processExport()" value="12247000" placeholder="Set password" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <p class="text-[11px] text-slate-400">If set, password will be required when importing.</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="closeExportModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium hover:bg-slate-100 transition-all">Cancel</button>
+                <button onclick="processExport()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-medium transition-all shadow-sm flex items-center space-x-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Export & Save File</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Password Prompt Modal -->
+    <div id="importAuthModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-center space-x-3 text-slate-900">
+                <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                    <i data-lucide="key-round" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold">Encrypted Backup</h3>
+                    <p class="text-xs text-slate-500">Enter password to decrypt and import data.</p>
+                </div>
+            </div>
+            <div>
+                <input type="password" id="importPasswordInput" placeholder="Password" onkeydown="if(event.key==='Enter') verifyAndDecryptImport()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <p id="importErrorMsg" class="text-xs text-rose-600 mt-1.5 hidden font-medium">Decryption failed. Incorrect password.</p>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeImportAuthModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium hover:bg-slate-100 transition-all">Cancel</button>
+                <button onclick="verifyAndDecryptImport()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-medium transition-all shadow-sm">Decrypt & Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cloud Config Modal (Supabase Auto-Save) -->
+    <div id="cloudConfigModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3 text-slate-900">
+                    <div class="p-2.5 bg-teal-50 text-teal-600 rounded-xl">
+                        <i data-lucide="cloud" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold">Cloud Auto-Save (Supabase)</h3>
+                        <p class="text-xs text-slate-500">Save changes automatically without exporting JSON.</p>
+                    </div>
+                </div>
+                <button onclick="closeCloudConfigModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Supabase Project URL</label>
+                    <input type="text" id="cloudUrlInput" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Supabase Anon (Public) Key</label>
+                    <input type="password" id="cloudKeyInput" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <label class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                    <div>
+                        <div class="text-xs font-semibold text-slate-700">Auto-Refresh Teammates' Screens</div>
+                        <div class="text-[11px] text-slate-500">Uses Supabase Realtime + background sync every 15s</div>
+                    </div>
+                    <input type="checkbox" id="autoRefreshToggle" checked class="rounded text-teal-600 focus:ring-teal-500">
+                </label>
+                <p class="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    Saved in this browser so edits auto-sync to your shared <code>hub_state</code> table. Leave blank to run in local/JSON mode.
+                </p>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="clearCloudConfig()" class="px-3 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium hover:bg-slate-100 transition-all">Disconnect</button>
+                <button onclick="saveCloudConfigFromModal()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-medium transition-all shadow-sm">Save & Sync</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3">
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toastMessage" class="text-sm font-medium">Action successful!</span>
+    </div>
+
+    <script>
+        let currentTab = 'issues';
+        let searchQuery = '';
+        let filterPicVal = '';
+        let filterCompanyVal = '';
+        let filterStatusVal = '';
+        let filterMonthVal = '';
+        let expandedColumns = {}; 
+        let pendingConfirmCallback = null;
+        let selectedFolderHandle = null;
+        
+        // Master Dashboard State & Chart Instances
+        let isMasterDashboardExpanded = false;
+        let monthlyChartInstance = null;
+        let companyChartInstance = null;
+
+        // Category-Level Sorting State Configuration
+        let segmentSorts = {
+            issues: {
+                'Ongoing': { field: 'manual', dir: 'asc' },
+                'KIV': { field: 'manual', dir: 'asc' },
+                'Closed': { field: 'manual', dir: 'asc' }
+            },
+            evaluations: {
+                'In Progress': { field: 'manual', dir: 'asc' },
+                'KIV': { field: 'manual', dir: 'asc' },
+                'Completed': { field: 'manual', dir: 'asc' }
+            }
+        };
+
+        // Security & Roles
+        let isEditUnlocked = false; 
+        const DEFAULT_PASSWORD = "12247000";
+        let pendingImportPayload = null;
+
+        async function deriveKey(password, salt) {
+            const enc = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+            return crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+                keyMaterial,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encryptData(text, password) {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(password, salt);
+            const enc = new TextEncoder();
+            const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, enc.encode(text));
+            return {
+                encrypted: true,
+                salt: Array.from(salt),
+                iv: Array.from(iv),
+                cipherText: Array.from(new Uint8Array(encrypted))
+            };
+        }
+
+        async function decryptData(encryptedObj, password) {
+            try {
+                const salt = new Uint8Array(encryptedObj.salt);
+                const iv = new Uint8Array(encryptedObj.iv);
+                const cipherText = new Uint8Array(encryptedObj.cipherText);
+                const key = await deriveKey(password, salt);
+                const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, cipherText);
+                const dec = new TextDecoder();
+                return dec.decode(decrypted);
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function toggleSecurityMode() {
+            if (isEditUnlocked) {
+                isEditUnlocked = false;
+                updateSecurityUI();
+                renderApp();
+                showToast('Locked to View-Only mode.');
+            } else {
+                document.getElementById('authPasswordInput').value = '';
+                document.getElementById('authErrorMsg').classList.add('hidden');
+                document.getElementById('authModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('authPasswordInput').focus(), 100);
+            }
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        function verifyUnlockPassword() {
+            const inputPass = document.getElementById('authPasswordInput').value;
+            if (inputPass === DEFAULT_PASSWORD) {
+                isEditUnlocked = true;
+                closeAuthModal();
+                updateSecurityUI();
+                renderApp();
+                showToast('Unlocked full editing access!');
+            } else {
+                document.getElementById('authErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function updateSecurityUI() {
+            const lockBtn = document.getElementById('lockToggleBtn');
+            const lockText = document.getElementById('lockStatusText');
+            const btnAdd = document.getElementById('btn-add-item');
+
+            if (isEditUnlocked) {
+                lockBtn.className = "px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100";
+                lockText.innerText = "Edit";
+                document.getElementById('lockIcon').setAttribute('data-lucide', 'unlock');
+                btnAdd.classList.remove('hidden');
+            } else {
+                lockBtn.className = "px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100";
+                lockText.innerText = "View-Only";
+                document.getElementById('lockIcon').setAttribute('data-lucide', 'lock');
+                btnAdd.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function formatDateToDisplay(dateStr) {
+            if (!dateStr) return '';
+            if (dateStr.includes('-') && dateStr.split('-')[0].length !== 4) {
+                return dateStr;
+            }
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const year = parts[0];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            if (isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return dateStr;
+            const month = monthNames[monthIdx];
+            const day = parts[2];
+            return `${day}-${month}-${year}`;
+        }
+
+        // Initial Data
+        const defaultIssues = [
+            {
+                id: 'iss-1',
+                product: 'Alpha-K G3',
+                pic: 'Izzat',
+                dndPic: 'Example',
+                smPic: 'Example',
+                companyName: 'Example Co',
+                companyLocation: 'Penang',
+                device: 'QFN 4x4',
+                productNumber: 'AS-CS-1234-E',
+                feedbackDetails: 'Initial calibration drift noticed.',
+                actionTaken: 'Reviewed firmware settings.',
+                rootCause: 'Sensor gain tolerance.',
+                status: 'Ongoing',
+                date1: '2026-10-12',
+                date2: '2026-10-12',
+                date3: '',
+                comments: [
+                    { id: 'c1', text: 'Initial log investigation started.', timestamp: '12-Oct-2026 09:30 AM', editing: false }
+                ]
+            }
+        ];
+
+        const defaultEvaluations = [
+            {
+                id: 'eval-1',
+                product: 'Alpha-K G3',
+                pic: 'Izzat',
+                dndPic: 'Example',
+                smPic: 'Example',
+                companyName: 'Example Co',
+                companyLocation: 'Penang',
+                device: 'QFN 4x4',
+                productNumber: 'AS-CS-1234-E',
+                feedbackDetails: 'Evaluation of new probe tip layout.',
+                currentFindings: 'Passed preliminary stress tests.',
+                nextSteps: 'Proceed with high-temp cycling.',
+                status: 'In Progress',
+                date1: '2026-03-05',
+                date2: '2026-03-06',
+                date3: '',
+                comments: []
+            }
+        ];
+
+        if (!localStorage.getItem('tracker_issues')) {
+            localStorage.setItem('tracker_issues', JSON.stringify(defaultIssues));
+        }
+        if (!localStorage.getItem('tracker_evaluations')) {
+            localStorage.setItem('tracker_evaluations', JSON.stringify(defaultEvaluations));
+        }
+
+        // Optional hardcoded defaults (or configure via Cloud button in UI)
+        const DEFAULT_SUPABASE_URL = "https://mooucrjtvoqtcyjyeafo.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vb3Vjcmp0dm9xdGN5anllYWZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNjg0MzYsImV4cCI6MjExMDk0NDQzNn0.XvktrN8AFVlHxLnFgrGGBOjwlKtN1DJoVgwjW3wBxXE";
+        const CLOUD_TABLE = "hub_state";
+        const CLOUD_ROW_ID = "main";
+
+        function getCloudConfig() {
+            const url = (localStorage.getItem('hub_supabase_url') || DEFAULT_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+            const key = (localStorage.getItem('hub_supabase_key') || DEFAULT_SUPABASE_ANON_KEY || '').trim();
+            return { url, key, enabled: Boolean(url && key) };
+        }
+
+        function updateCloudStatusUI(state = null) {
+            const btn = document.getElementById('cloudConfigBtn');
+            const icon = document.getElementById('cloudStatusIcon');
+            const text = document.getElementById('cloudStatusText');
+            if (!btn || !icon || !text) return;
+
+            const cfg = getCloudConfig();
+            if (!cfg.enabled) {
+                btn.className = "px-2.5 py-1.5 sm:py-2 text-xs font-medium rounded-xl border transition-all flex items-center space-x-1.5 whitespace-nowrap bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
+                icon.setAttribute('data-lucide', 'cloud-off');
+                icon.className = "w-4 h-4 text-slate-400 flex-shrink-0";
+                text.innerText = "Local";
+            } else if (state === 'saving') {
+                btn.className = "px-2.5 py-1.5 sm:py-2 text-xs font-medium rounded-xl border transition-all flex items-center space-x-1.5 whitespace-nowrap bg-amber-50 text-amber-700 border-amber-200";
+                icon.setAttribute('data-lucide', 'cloud-upload');
+                icon.className = "w-4 h-4 text-amber-600 animate-pulse flex-shrink-0";
+                text.innerText = "Saving...";
+            } else if (state === 'error') {
+                btn.className = "px-2.5 py-1.5 sm:py-2 text-xs font-medium rounded-xl border transition-all flex items-center space-x-1.5 whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200";
+                icon.setAttribute('data-lucide', 'cloud-alert');
+                icon.className = "w-4 h-4 text-rose-600 flex-shrink-0";
+                text.innerText = "Offline";
+            } else {
+                btn.className = "px-2.5 py-1.5 sm:py-2 text-xs font-medium rounded-xl border transition-all flex items-center space-x-1.5 whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
+                icon.setAttribute('data-lucide', 'cloud-check');
+                icon.className = "w-4 h-4 text-emerald-600 flex-shrink-0";
+                text.innerText = "Cloud Sync";
+            }
+            lucide.createIcons();
+        }
+
+        function isAutoRefreshEnabled() {
+            const saved = localStorage.getItem('hub_auto_refresh');
+            return saved === null ? true : saved === 'true';
+        }
+
+        function openCloudConfigModal() {
+            const cfg = getCloudConfig();
+            document.getElementById('cloudUrlInput').value = localStorage.getItem('hub_supabase_url') || cfg.url || '';
+            document.getElementById('cloudKeyInput').value = localStorage.getItem('hub_supabase_key') || cfg.key || '';
+            document.getElementById('autoRefreshToggle').checked = isAutoRefreshEnabled();
+            document.getElementById('cloudConfigModal').classList.remove('hidden');
+        }
+
+        function closeCloudConfigModal() {
+            document.getElementById('cloudConfigModal').classList.add('hidden');
+        }
+
+        function saveCloudConfigFromModal() {
+            const url = document.getElementById('cloudUrlInput').value.trim();
+            const key = document.getElementById('cloudKeyInput').value.trim();
+            const autoRefresh = document.getElementById('autoRefreshToggle').checked;
+            localStorage.setItem('hub_supabase_url', url);
+            localStorage.setItem('hub_supabase_key', key);
+            localStorage.setItem('hub_auto_refresh', String(autoRefresh));
+            closeCloudConfigModal();
+            updateCloudStatusUI();
+            setupLiveSyncListeners();
+            syncCloudData(true);
+        }
+
+        function clearCloudConfig() {
+            localStorage.removeItem('hub_supabase_url');
+            localStorage.removeItem('hub_supabase_key');
+            closeCloudConfigModal();
+            updateCloudStatusUI();
+            showToast('Disconnected from cloud; using local/JSON mode.');
+        }
+
+        function getData(type) {
+            return JSON.parse(localStorage.getItem(`tracker_${type}`)) || [];
+        }
+
+        function saveDataStorage(type, data) {
+            localStorage.setItem(`tracker_${type}`, JSON.stringify(data));
+            pushToCloud(true);
+        }
+
+        async function pushToCloud(quiet = true) {
+            const cfg = getCloudConfig();
+            if (!cfg.enabled) return;
+
+            updateCloudStatusUI('saving');
+            try {
+                const ts = new Date().toISOString();
+                lastRemoteUpdatedAt = ts;
+                lastLocalPushAt = Date.now();
+                const payload = {
+                    id: CLOUD_ROW_ID,
+                    issues: getData('issues'),
+                    evaluations: getData('evaluations'),
+                    updated_at: ts
+                };
+                const res = await fetch(`${cfg.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': cfg.key,
+                        'Authorization': `Bearer ${cfg.key}`,
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
+                updateCloudStatusUI('synced');
+                if (!quiet) showToast('Saved automatically to cloud!');
+            } catch (err) {
+                console.error('Cloud save failed:', err);
+                updateCloudStatusUI('error');
+                if (!quiet) showToast('Cloud save failed — saved locally.');
+            }
+        }
+
+        function diffDays(d1, d2) {
+            if (!d1 || !d2) return null;
+            const t1 = new Date(d1).getTime();
+            const t2 = new Date(d2).getTime();
+            const diff = Math.round((t2 - t1) / (1000 * 60 * 60 * 24));
+            return diff >= 0 ? diff : 0;
+        }
+
+        function ageDays(d1) {
+            if (!d1) return 0;
+            const t1 = new Date(d1).getTime();
+            const now = new Date().getTime();
+            const diff = Math.round((now - t1) / (1000 * 60 * 60 * 24));
+            return diff >= 0 ? diff : 0;
+        }
+
+        function switchMainTab(tab) {
+            currentTab = tab;
+            const btnIssues = document.getElementById('tab-issues');
+            const btnEvaluations = document.getElementById('tab-evaluations');
+            const btnAddText = document.getElementById('btn-add-text');
+
+            if (tab === 'issues') {
+                btnIssues.className = "px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center space-x-2 bg-white text-teal-600 shadow-sm";
+                btnEvaluations.className = "px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900";
+                btnAddText.innerText = "New";
+            } else {
+                btnEvaluations.className = "px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center space-x-2 bg-white text-teal-600 shadow-sm";
+                btnIssues.className = "px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900";
+                btnAddText.innerText = "New";
+            }
+
+            populateFilterDropdowns();
+            renderApp();
+        }
+
+        function populateFilterDropdowns() {
+            const data = getData(currentTab);
+            const picSelect = document.getElementById('filterPic');
+            const companySelect = document.getElementById('filterCompany');
+            const statusSelect = document.getElementById('filterStatus');
+            const monthSelect = document.getElementById('filterMonth');
+
+            const pics = [...new Set(data.map(item => item.pic))].sort();
+            const companies = [...new Set(data.map(item => item.companyName))].sort();
+            const statuses = currentTab === 'issues' ? ['Ongoing', 'KIV', 'Closed'] : ['In Progress', 'KIV', 'Completed'];
+            
+            const monthsMap = new Set();
+            data.forEach(item => {
+                if (item.date1) monthsMap.add(item.date1.slice(0, 7));
+            });
+            const months = [...monthsMap].sort().reverse();
+
+            const currentPic = picSelect.value;
+            const currentCompany = companySelect.value;
+            const currentStatus = statusSelect.value;
+            const currentMonth = monthSelect.value;
+
+            picSelect.innerHTML = '<option value="">All PICs</option>' + pics.map(p => `<option value="${p}" ${p === currentPic ? 'selected' : ''}>${p}</option>`).join('');
+            companySelect.innerHTML = '<option value="">All Companies</option>' + companies.map(c => `<option value="${c}" ${c === currentCompany ? 'selected' : ''}>${c}</option>`).join('');
+            statusSelect.innerHTML = '<option value="">All Statuses</option>' + statuses.map(s => `<option value="${s}" ${s === currentStatus ? 'selected' : ''}>${s}</option>`).join('');
+            
+            const monthNames = { '01':'Jan', '02':'Feb', '03':'Mar', '04':'Apr', '05':'May', '06':'Jun', '07':'Jul', '08':'Aug', '09':'Sep', '10':'Oct', '11':'Nov', '12':'Dec' };
+            monthSelect.innerHTML = '<option value="">All Months (Logged)</option>' + months.map(m => {
+                const parts = m.split('-');
+                const label = `${monthNames[parts[1]] || parts[1]} ${parts[0]}`;
+                return `<option value="${m}" ${m === currentMonth ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+        }
+
+        function filterData() {
+            searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            filterPicVal = document.getElementById('filterPic').value;
+            filterCompanyVal = document.getElementById('filterCompany').value;
+            filterStatusVal = document.getElementById('filterStatus').value;
+            filterMonthVal = document.getElementById('filterMonth').value;
+            renderApp();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterPic').value = '';
+            document.getElementById('filterCompany').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterMonth').value = '';
+            searchQuery = '';
+            filterPicVal = '';
+            filterCompanyVal = '';
+            filterStatusVal = '';
+            filterMonthVal = '';
+            renderApp();
+        }
+
+        // Category Sorting Event Handlers
+        function setCategorySortField(segmentName, field) {
+            if (!segmentSorts[currentTab]) segmentSorts[currentTab] = {};
+            if (!segmentSorts[currentTab][segmentName]) {
+                segmentSorts[currentTab][segmentName] = { field: 'manual', dir: 'asc' };
+            }
+            segmentSorts[currentTab][segmentName].field = field;
+            renderApp();
+        }
+
+        function toggleCategorySortDir(segmentName) {
+            if (!segmentSorts[currentTab] || !segmentSorts[currentTab][segmentName]) return;
+            const currentDir = segmentSorts[currentTab][segmentName].dir;
+            segmentSorts[currentTab][segmentName].dir = currentDir === 'asc' ? 'desc' : 'asc';
+            renderApp();
+        }
+
+        function resetCategorySort(segmentName) {
+            if (!segmentSorts[currentTab]) segmentSorts[currentTab] = {};
+            segmentSorts[currentTab][segmentName] = { field: 'manual', dir: 'asc' };
+            renderApp();
+            showToast(`Reset sorting on ${segmentName}`);
+        }
+
+        function getSortedCategoryItems(items, segmentName) {
+            const config = (segmentSorts[currentTab] && segmentSorts[currentTab][segmentName]) 
+                ? segmentSorts[currentTab][segmentName] 
+                : { field: 'manual', dir: 'asc' };
+
+            if (config.field === 'manual') {
+                return items;
+            }
+
+            const sorted = [...items];
+            const multiplier = config.dir === 'asc' ? 1 : -1;
+
+            sorted.sort((a, b) => {
+                let valA, valB;
+
+                if (config.field === 'product') {
+                    valA = (a.product || '').toLowerCase();
+                    valB = (b.product || '').toLowerCase();
+                } else if (config.field === 'date1') {
+                    valA = a.date1 || '';
+                    valB = b.date1 || '';
+                } else if (config.field === 'pic') {
+                    valA = (a.pic || '').toLowerCase();
+                    valB = (b.pic || '').toLowerCase();
+                } else if (config.field === 'companyName') {
+                    valA = (a.companyName || '').toLowerCase();
+                    valB = (b.companyName || '').toLowerCase();
+                } else if (config.field === 'days') {
+                    const statusNorm = (a.status === 'Pending') ? 'KIV' : a.status;
+                    valA = (statusNorm === 'Closed' || statusNorm === 'Completed') 
+                        ? (diffDays(a.date1, a.date3) ?? ageDays(a.date1)) 
+                        : ageDays(a.date1);
+                    valB = (statusNorm === 'Closed' || statusNorm === 'Completed') 
+                        ? (diffDays(b.date1, b.date3) ?? ageDays(b.date1)) 
+                        : ageDays(b.date1);
+                }
+
+                if (valA < valB) return -1 * multiplier;
+                if (valA > valB) return 1 * multiplier;
+                return 0;
+            });
+
+            return sorted;
+        }
+
+        function toggleMasterDashboard() {
+            isMasterDashboardExpanded = !isMasterDashboardExpanded;
+            const container = document.getElementById('master-dashboard-body');
+            const toggleText = document.getElementById('master-dashboard-toggle-text');
+            const toggleIcon = document.getElementById('master-dashboard-toggle-icon');
+            const statusBadge = document.getElementById('master-dashboard-status-badge');
+
+            if (isMasterDashboardExpanded) {
+                container.classList.remove('hidden');
+                toggleText.innerText = 'Collapse Analytics & KPIs';
+                statusBadge.innerText = 'Expanded';
+                statusBadge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-teal-100 text-teal-700';
+                toggleIcon.setAttribute('data-lucide', 'chevron-up');
+                renderMasterAnalyticsCharts();
+            } else {
+                container.classList.add('hidden');
+                toggleText.innerText = 'Expand Analytics & KPIs';
+                statusBadge.innerText = 'Collapsed';
+                statusBadge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-200 text-slate-600';
+                toggleIcon.setAttribute('data-lucide', 'chevron-down');
+            }
+            lucide.createIcons();
+        }
+
+        function renderMasterAnalyticsCharts() {
+            if (!isMasterDashboardExpanded) return;
+
+            const data = getData(currentTab);
+
+            // 1. Monthly Trends Chart
+            const monthsSet = new Set();
+            data.forEach(item => {
+                if (item.date1) monthsSet.add(item.date1.slice(0, 7));
+                if (item.date3) monthsSet.add(item.date3.slice(0, 7));
+            });
+
+            const sortedMonths = [...monthsSet].sort();
+            const monthNames = { '01':'Jan', '02':'Feb', '03':'Mar', '04':'Apr', '05':'May', '06':'Jun', '07':'Jul', '08':'Aug', '09':'Sep', '10':'Oct', '11':'Nov', '12':'Dec' };
+
+            const labels = sortedMonths.map(m => {
+                const parts = m.split('-');
+                return `${monthNames[parts[1]] || parts[1]} ${parts[0]}`;
+            });
+
+            const closedLabelName = currentTab === 'issues' ? 'Closed' : 'Completed';
+
+            const loggedCounts = sortedMonths.map(m => data.filter(i => i.date1 && i.date1.startsWith(m)).length);
+            const kivCounts = sortedMonths.map(m => data.filter(i => (i.status === 'KIV' || i.status === 'Pending') && i.date1 && i.date1.startsWith(m)).length);
+            const closedCounts = sortedMonths.map(m => data.filter(i => (i.status === 'Closed' || i.status === 'Completed') && i.date3 && i.date3.startsWith(m)).length);
+
+            const ctxMonthly = document.getElementById('monthlyTrendsChart').getContext('2d');
+
+            if (monthlyChartInstance) {
+                monthlyChartInstance.destroy();
+            }
+
+            monthlyChartInstance = new Chart(ctxMonthly, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['No Data'],
+                    datasets: [
+                        {
+                            label: 'Logged Items',
+                            data: loggedCounts.length ? loggedCounts : [0],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'KIV Items',
+                            data: kivCounts.length ? kivCounts : [0],
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        },
+                        {
+                            label: `${closedLabelName} Items`,
+                            data: closedCounts.length ? closedCounts : [0],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+
+            // 2. Company Share Pie Chart (NEW ANALYTICS FEATURE)
+            const companyCounts = {};
+            data.forEach(item => {
+                const cName = item.companyName ? item.companyName.trim() : 'Unknown';
+                companyCounts[cName] = (companyCounts[cName] || 0) + 1;
+            });
+
+            const sortedCompanies = Object.entries(companyCounts)
+                .sort((a, b) => b[1] - a[1]);
+
+            // Top 4 companies + "Others"
+            let compLabels = [];
+            let compData = [];
+            if (sortedCompanies.length > 5) {
+                const top4 = sortedCompanies.slice(0, 4);
+                const rest = sortedCompanies.slice(4);
+                const restSum = rest.reduce((acc, curr) => acc + curr[1], 0);
+
+                compLabels = top4.map(c => c[0]).concat(['Others']);
+                compData = top4.map(c => c[1]).concat([restSum]);
+            } else {
+                compLabels = sortedCompanies.map(c => c[0]);
+                compData = sortedCompanies.map(c => c[1]);
+            }
+
+            const ctxCompany = document.getElementById('companyDistributionChart').getContext('2d');
+
+            if (companyChartInstance) {
+                companyChartInstance.destroy();
+            }
+
+            companyChartInstance = new Chart(ctxCompany, {
+                type: 'doughnut',
+                data: {
+                    labels: compLabels.length ? compLabels : ['No Data'],
+                    datasets: [{
+                        data: compData.length ? compData : [1],
+                        backgroundColor: [
+                            '#39848a',
+                            '#0d9488',
+                            '#0ea684',
+                            '#10b981',
+                            '#64748b'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11 }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        function renderApp() {
+            const data = getData(currentTab);
+
+            const filtered = data.filter(item => {
+                const matchesSearch = !searchQuery || 
+                    item.product.toLowerCase().includes(searchQuery) ||
+                    item.pic.toLowerCase().includes(searchQuery) ||
+                    item.companyName.toLowerCase().includes(searchQuery) ||
+                    item.device.toLowerCase().includes(searchQuery) ||
+                    item.productNumber.toLowerCase().includes(searchQuery) ||
+                    item.feedbackDetails.toLowerCase().includes(searchQuery);
+
+                const matchesPic = !filterPicVal || item.pic === filterPicVal;
+                const matchesCompany = !filterCompanyVal || item.companyName === filterCompanyVal;
+                const matchesStatus = !filterStatusVal || item.status === filterStatusVal;
+                const matchesMonth = !filterMonthVal || (item.date1 && item.date1.startsWith(filterMonthVal));
+
+                return matchesSearch && matchesPic && matchesCompany && matchesStatus && matchesMonth;
+            });
+
+            document.getElementById('chart-dashboard-title').innerText = currentTab === 'issues' 
+                ? 'Monthly Issues History Dashboard' 
+                : 'Monthly Evaluations History Dashboard';
+
+            renderFilterSummary(data.length, filtered);
+            renderKPIs(data);
+            if (isMasterDashboardExpanded) {
+                renderMasterAnalyticsCharts();
+            }
+            renderHorizontalBoard(filtered);
+            lucide.createIcons();
+        }
+
+        function renderFilterSummary(totalCount, filteredData) {
+            const summaryBar = document.getElementById('filterSummaryBar');
+            const summaryContent = document.getElementById('filterSummaryContent');
+            const isFiltered = searchQuery || filterPicVal || filterCompanyVal || filterStatusVal || filterMonthVal;
+
+            if (!isFiltered) {
+                summaryBar.classList.add('hidden');
+                return;
+            }
+
+            summaryBar.classList.remove('hidden');
+
+            const segments = currentTab === 'issues' 
+                ? ['Ongoing', 'KIV', 'Closed']
+                : ['In Progress', 'KIV', 'Completed'];
+
+            const sectionCounts = segments.map(segName => {
+                const count = filteredData.filter(i => {
+                    if (currentTab === 'evaluations' && segName === 'KIV') {
+                        return i.status === 'KIV' || i.status === 'Pending';
+                    }
+                    return i.status === segName;
+                }).length;
+                return `<span class="px-2 py-0.5 bg-white/80 border border-teal-200 rounded-md font-semibold text-teal-900">${segName}: ${count}</span>`;
+            }).join(' ');
+
+            const activeFilters = [];
+            if (searchQuery) activeFilters.push(`Search: "${searchQuery}"`);
+            if (filterPicVal) activeFilters.push(`PIC: ${filterPicVal}`);
+            if (filterCompanyVal) activeFilters.push(`Company: ${filterCompanyVal}`);
+            if (filterStatusVal) activeFilters.push(`Status: ${filterStatusVal}`);
+            if (filterMonthVal) activeFilters.push(`Month: ${filterMonthVal}`);
+
+            summaryContent.innerHTML = `
+                <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                    <span class="font-bold flex items-center gap-1">
+                        <i data-lucide="filter" class="w-3.5 h-3.5 text-teal-700"></i>
+                        Filter Active (${activeFilters.join(', ')}):
+                    </span>
+                    <span class="bg-teal-700 text-white px-2 py-0.5 rounded-full font-bold text-[11px]">${filteredData.length} / ${totalCount} Selected</span>
+                </div>
+                <div class="flex items-center space-x-1.5 flex-wrap gap-1 text-[11px]">
+                    <span class="text-teal-700 font-medium">Per Section:</span>
+                    ${sectionCounts}
+                </div>
+            `;
+        }
+
+        function renderKPIs(data) {
+            const kpiContainer = document.getElementById('kpi-container');
+            const now = new Date();
+            const currentYearMonth = now.toISOString().slice(0, 7);
+
+            if (currentTab === 'issues') {
+                const ongoing = data.filter(i => i.status === 'Ongoing').length;
+                const kiv = data.filter(i => i.status === 'KIV').length;
+                const closed = data.filter(i => i.status === 'Closed').length;
+                const total = data.length;
+
+                const loggedThisMonth = data.filter(i => i.date1 && i.date1.startsWith(currentYearMonth)).length;
+                const kivThisMonth = data.filter(i => i.status === 'KIV' && i.date1 && i.date1.startsWith(currentYearMonth)).length;
+                const closedThisMonth = data.filter(i => i.status === 'Closed' && i.date3 && i.date3.startsWith(currentYearMonth)).length;
+                
+                const respondedItems = data.filter(i => i.date1 && i.date2);
+                const avgRespond = respondedItems.length ? Math.round(respondedItems.reduce((acc, i) => acc + diffDays(i.date1, i.date2), 0) / respondedItems.length) : 0;
+
+                kpiContainer.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-amber-50 text-amber-600 rounded-lg flex-shrink-0"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Ongoing</div>
+                                <div class="text-lg font-bold text-slate-900">${ongoing}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-blue-50 text-blue-600 rounded-lg flex-shrink-0"><i data-lucide="pause-circle" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">KIV</div>
+                                <div class="text-lg font-bold text-slate-900">${kiv}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg flex-shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Closed</div>
+                                <div class="text-lg font-bold text-slate-900">${closed}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-100 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="layers" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Total</div>
+                                <div class="text-lg font-bold text-slate-900">${total}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Logged (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${loggedThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="pause-circle" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">KIV (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${kivThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="check-check" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Closed (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${closedThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="timer" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Avg Respond Days</div>
+                                <div class="text-lg font-bold text-slate-900">${avgRespond}d</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const inProgress = data.filter(i => i.status === 'In Progress').length;
+                const kiv = data.filter(i => i.status === 'KIV' || i.status === 'Pending').length;
+                const completed = data.filter(i => i.status === 'Completed').length;
+                const total = data.length;
+
+                const loggedThisMonth = data.filter(i => i.date1 && i.date1.startsWith(currentYearMonth)).length;
+                const kivThisMonth = data.filter(i => (i.status === 'KIV' || i.status === 'Pending') && i.date1 && i.date1.startsWith(currentYearMonth)).length;
+                const completedThisMonth = data.filter(i => i.status === 'Completed' && i.date3 && i.date3.startsWith(currentYearMonth)).length;
+
+                const respondedItems = data.filter(i => i.date1 && i.date2);
+                const avgRespond = respondedItems.length ? Math.round(respondedItems.reduce((acc, i) => acc + diffDays(i.date1, i.date2), 0) / respondedItems.length) : 0;
+
+                kpiContainer.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-amber-50 text-amber-600 rounded-lg flex-shrink-0"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">In Progress</div>
+                                <div class="text-lg font-bold text-slate-900">${inProgress}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-blue-50 text-blue-600 rounded-lg flex-shrink-0"><i data-lucide="pause-circle" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">KIV</div>
+                                <div class="text-lg font-bold text-slate-900">${kiv}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg flex-shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Completed</div>
+                                <div class="text-lg font-bold text-slate-900">${completed}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-100 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="layers" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Total</div>
+                                <div class="text-lg font-bold text-slate-900">${total}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Logged (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${loggedThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="pause-circle" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">KIV (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${kivThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="check-check" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Completed (Month)</div>
+                                <div class="text-lg font-bold text-slate-900">${completedThisMonth}</div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center space-x-3 shadow-sm">
+                            <div class="p-2 bg-slate-50 text-slate-600 rounded-lg flex-shrink-0"><i data-lucide="timer" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">Avg Respond Days</div>
+                                <div class="text-lg font-bold text-slate-900">${avgRespond}d</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderHorizontalBoard(filteredData) {
+            const board = document.getElementById('kanban-board');
+            let segments = [];
+
+            if (currentTab === 'issues') {
+                segments = [
+                    { name: 'Ongoing', color: 'border-l-amber-500 bg-amber-50/20', badgeColor: 'bg-amber-100 text-amber-800', icon: 'clock' },
+                    { name: 'KIV', color: 'border-l-blue-500 bg-blue-50/20', badgeColor: 'bg-blue-100 text-blue-800', icon: 'pause-circle' },
+                    { name: 'Closed', color: 'border-l-emerald-500 bg-emerald-50/20', badgeColor: 'bg-emerald-100 text-emerald-800', icon: 'check-circle-2' }
+                ];
+            } else {
+                segments = [
+                    { name: 'In Progress', color: 'border-l-amber-500 bg-amber-50/20', badgeColor: 'bg-amber-100 text-amber-800', icon: 'clock' },
+                    { name: 'KIV', color: 'border-l-blue-500 bg-blue-50/20', badgeColor: 'bg-blue-100 text-blue-800', icon: 'pause-circle' },
+                    { name: 'Completed', color: 'border-l-emerald-500 bg-emerald-50/20', badgeColor: 'bg-emerald-100 text-emerald-800', icon: 'check-circle-2' }
+                ];
+            }
+
+            board.innerHTML = segments.map(seg => {
+                const items = filteredData.filter(i => {
+                    if (currentTab === 'evaluations' && seg.name === 'KIV') {
+                        return i.status === 'KIV' || i.status === 'Pending';
+                    }
+                    return i.status === seg.name;
+                });
+
+                const sortedItems = getSortedCategoryItems(items, seg.name);
+                const expandState = expandedColumns[seg.name] !== undefined ? expandedColumns[seg.name] : '5';
+                
+                let displayItems = sortedItems;
+                if (expandState === '5') {
+                    displayItems = sortedItems.slice(0, 5);
+                } else if (expandState === 'collapsed') {
+                    displayItems = [];
+                }
+
+                let toggleLabel = '';
+                let toggleActionState = '';
+                if (sortedItems.length > 5) {
+                    if (expandState === '5') {
+                        toggleLabel = `Show All (${sortedItems.length})`;
+                        toggleActionState = 'all';
+                    } else if (expandState === 'all') {
+                        toggleLabel = `Collapse Segment`;
+                        toggleActionState = 'collapsed';
+                    } else {
+                        toggleLabel = `Show First 5`;
+                        toggleActionState = '5';
+                    }
+                } else if (sortedItems.length > 0) {
+                    if (expandState !== 'collapsed') {
+                        toggleLabel = `Collapse`;
+                        toggleActionState = 'collapsed';
+                    } else {
+                        toggleLabel = `Expand`;
+                        toggleActionState = '5';
+                    }
+                }
+
+                const currentSort = (segmentSorts[currentTab] && segmentSorts[currentTab][seg.name])
+                    ? segmentSorts[currentTab][seg.name]
+                    : { field: 'manual', dir: 'asc' };
+
+                return `
+                    <div class="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 border-l-8 ${seg.color}">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="${seg.icon}" class="w-5 h-5 text-slate-700"></i>
+                                <h3 class="font-bold text-base text-slate-900">${seg.name}</h3>
+                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${seg.badgeColor}">${sortedItems.length} items</span>
+                            </div>
+                            
+                            <!-- Category Sorting Toolbar with standardized sizing matching Show All -->
+                            <div class="flex flex-wrap items-center space-x-2">
+                                <div class="flex items-center space-x-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm h-8 text-xs font-medium text-slate-700">
+                                    <i data-lucide="arrow-down-up" class="w-3.5 h-3.5 text-slate-400"></i>
+                                    <span class="text-slate-500 font-medium hidden sm:inline">Sort:</span>
+                                    <select onchange="setCategorySortField('${seg.name}', this.value)" class="text-xs font-medium bg-transparent text-slate-700 focus:outline-none cursor-pointer leading-tight">
+                                        <option value="manual" ${currentSort.field === 'manual' ? 'selected' : ''}>Default (Manual Order)</option>
+                                        <option value="product" ${currentSort.field === 'product' ? 'selected' : ''}>Name / Product</option>
+                                        <option value="date1" ${currentSort.field === 'date1' ? 'selected' : ''}>Date Logged</option>
+                                        <option value="pic" ${currentSort.field === 'pic' ? 'selected' : ''}>Assigned PIC</option>
+                                        <option value="companyName" ${currentSort.field === 'companyName' ? 'selected' : ''}>Company Name</option>
+                                        <option value="days" ${currentSort.field === 'days' ? 'selected' : ''}>Age / Duration Days</option>
+                                    </select>
+                                    ${currentSort.field !== 'manual' ? `
+                                        <button onclick="toggleCategorySortDir('${seg.name}')" title="Toggle Sort Direction" class="p-0.5 hover:bg-slate-100 rounded text-slate-600 transition-all border-l border-slate-100 ml-0.5">
+                                            <i data-lucide="${currentSort.dir === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow'}" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="resetCategorySort('${seg.name}')" title="Reset Category Sort" class="p-0.5 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-all">
+                                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+
+                                ${sortedItems.length > 0 ? `
+                                    <button onclick="toggleColumnExpand('${seg.name}', '${toggleActionState}')" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-xl transition-all flex items-center space-x-1.5 border border-slate-200 shadow-sm h-8">
+                                        <span>${toggleLabel}</span>
+                                        <i data-lucide="${expandState === 'collapsed' ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5 text-slate-500"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        ${expandState !== 'collapsed' ? `
+                            <div class="p-4 sm:p-6 bg-slate-50/30 space-y-4">
+                                ${sortedItems.length === 0 ? `
+                                    <div class="py-8 flex flex-col items-center justify-center text-slate-400 text-sm border-2 border-dashed border-slate-200 rounded-xl bg-white">
+                                        <i data-lucide="inbox" class="w-8 h-8 mb-2 text-slate-300"></i>
+                                        <span>No records found in ${seg.name}</span>
+                                    </div>
+                                ` : `
+                                    <div class="flex flex-col space-y-4">
+                                        ${displayItems.map(item => renderCard(item, segments, currentSort.field)).join('')}
+                                    </div>
+                                `}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleColumnExpand(segmentName, targetState) {
+            expandedColumns[segmentName] = targetState;
+            renderApp();
+        }
+
+        function renderCard(item, allSegments, activeSortField = 'manual') {
+            const isIssue = currentTab === 'issues';
+            const daysRespond = diffDays(item.date1, item.date2);
+            const daysClose = diffDays(item.date1, item.date3);
+            const age = ageDays(item.date1);
+
+            let timeBadge = '';
+            const statusNorm = (item.status === 'Pending') ? 'KIV' : item.status;
+
+            if (statusNorm === 'Closed' || statusNorm === 'Completed') {
+                const duration = daysClose !== null ? daysClose : age;
+                const label = isIssue ? `Closed in ${duration} days` : `Duration: ${duration} days`;
+                timeBadge = `<span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-lg border border-emerald-200 shadow-sm inline-block">${label}</span>`;
+            } else if (statusNorm === 'KIV') {
+                const label = isIssue ? `Open for ${age} days (KIV)` : `Elapsed: ${age} days (KIV)`;
+                timeBadge = `<span class="text-xs bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-lg border border-blue-200 shadow-sm inline-block">${label}</span>`;
+            } else { 
+                const label = isIssue ? `Open for ${age} days` : `Elapsed: ${age} days`;
+                timeBadge = `<span class="text-xs bg-amber-50 text-amber-700 font-semibold px-2.5 py-1 rounded-lg border border-amber-200 shadow-sm inline-block">${label}</span>`;
+            }
+
+            const currentStatusNorm = (item.status === 'Pending') ? 'KIV' : item.status;
+            const otherSegments = allSegments.filter(s => s.name !== currentStatusNorm);
+            const comments = (item.comments || []).slice().reverse();
+
+            const dispDate1 = formatDateToDisplay(item.date1);
+            const dispDate2 = formatDateToDisplay(item.date2);
+            const dispDate3 = formatDateToDisplay(item.date3);
+
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 hover:shadow-md transition-all flex flex-col lg:flex-row items-stretch justify-between gap-4 group">
+                    <div class="flex flex-col justify-between space-y-3 w-full lg:w-1/5 lg:min-w-[200px] flex-shrink-0">
+                        <div class="space-y-1.5">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-md inline-block">${item.productNumber}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 text-lg leading-snug">${item.product}</h4>
+                            <div class="text-xs font-medium text-slate-500 pb-1">${item.device}</div>
+                            <div class="text-xs text-slate-600 space-y-0.5 pt-1 border-t border-slate-100">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-slate-400 font-medium w-16">Company:</span>
+                                    <span class="font-semibold text-slate-800">${item.companyName}</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-slate-400 font-medium w-16">Location:</span>
+                                    <span class="text-slate-700">${item.companyLocation || '<span class="text-slate-400 italic">Not specified</span>'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
+                            ${isEditUnlocked ? `
+                                <div class="flex items-center">
+                                    <select onchange="changeItemStatus('${item.id}', this.value)" class="text-[11px] font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer transition-all">
+                                        <option value="" disabled selected>Change status...</option>
+                                        ${otherSegments.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="flex items-center space-x-0.5">
+                                    ${activeSortField === 'manual' ? `
+                                        <button onclick="moveItemOrder('${item.id}', 'up')" title="Move Up" class="p-1.5 text-slate-400 hover:text-teal-600 rounded-lg hover:bg-teal-50 transition-all">
+                                            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="moveItemOrder('${item.id}', 'down')" title="Move Down" class="p-1.5 text-slate-400 hover:text-teal-600 rounded-lg hover:bg-teal-50 transition-all">
+                                            <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                                        </button>
+                                    ` : ''}
+                                    <button onclick="editItem('${item.id}')" title="Edit Item" class="p-1.5 text-slate-400 hover:text-teal-600 rounded-lg hover:bg-teal-50 transition-all">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteItem('${item.id}')" title="Delete Item" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-all">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            ` : `
+                                <span class="text-[11px] text-slate-400 italic">View Only Mode</span>
+                            `}
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 flex-1 min-w-0 lg:border-x lg:border-slate-100 lg:px-4 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 text-xs text-slate-700 flex flex-col justify-start">
+                                <p class="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>
+                                    ${isIssue ? 'Feedback Details' : 'Evaluation Objectives'}
+                                </p>
+                                <p class="text-slate-600 leading-relaxed">${item.feedbackDetails || '<span class="text-slate-400 italic">None</span>'}</p>
+                            </div>
+
+                            <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 text-xs text-slate-700 flex flex-col justify-start">
+                                <p class="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>
+                                    ${isIssue ? 'Action' : 'Findings'}
+                                </p>
+                                <p class="text-slate-600 leading-relaxed">${(isIssue ? item.actionTaken : item.currentFindings) || '<span class="text-slate-400 italic">Not specified</span>'}</p>
+                            </div>
+
+                            <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 text-xs text-slate-700 flex flex-col justify-start">
+                                <p class="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>
+                                    ${isIssue ? 'Root Cause' : 'Next Steps'}
+                                </p>
+                                <p class="text-slate-600 leading-relaxed">${(isIssue ? item.rootCause : item.nextSteps) || '<span class="text-slate-400 italic">Not specified</span>'}</p>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200/80 rounded-xl overflow-hidden bg-slate-50/40">
+                            <button onclick="toggleCommentTab('${item.id}')" class="w-full px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-100/60 transition-all">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-teal-600"></i>
+                                    <span>Comments & Notes (${comments.length})</span>
+                                </div>
+                                <i data-lucide="${item.showComments ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5 text-slate-400"></i>
+                            </button>
+
+                            <div id="comments-section-${item.id}" class="${item.showComments ? 'block' : 'hidden'} p-3 border-t border-slate-200/80 space-y-3 bg-white">
+                                ${isEditUnlocked ? `
+                                    <div class="flex items-center space-x-2 pb-1 border-b border-slate-100">
+                                        <input type="text" id="new-comment-${item.id}" placeholder="Type a comment or status note..." class="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50">
+                                        <button onclick="addComment('${item.id}')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium rounded-lg shadow-sm transition-all">Add</button>
+                                    </div>
+                                ` : ''}
+                                <div class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                                    ${comments.length === 0 ? '<p class="text-[11px] text-slate-400 italic">No notes or comments added yet.</p>' : 
+                                        comments.map(c => {
+                                            if (c.editing && isEditUnlocked) {
+                                                return `
+                                                    <div class="p-2.5 bg-teal-50/50 rounded-lg border border-teal-200 text-[11px] space-y-2">
+                                                        <div class="flex items-center space-x-2">
+                                                            <label class="text-[10px] font-medium text-slate-500">Date/Time:</label>
+                                                            <input type="text" id="edit-time-${item.id}-${c.id}" value="${c.timestamp}" class="flex-1 px-2 py-1 text-[11px] border border-slate-300 rounded bg-white font-mono">
+                                                        </div>
+                                                        <textarea id="edit-text-${item.id}-${c.id}" rows="2" class="w-full px-2 py-1 text-[11px] border border-slate-300 rounded bg-white">${c.text}</textarea>
+                                                        <div class="flex items-center justify-end space-x-2 pt-1">
+                                                            <button onclick="cancelEditComment('${item.id}', '${c.id}')" class="px-2 py-1 border border-slate-200 text-slate-600 text-[10px] rounded hover:bg-slate-100 font-medium">Cancel</button>
+                                                            <button onclick="saveEditComment('${item.id}', '${c.id}')" class="px-2.5 py-1 bg-teal-600 text-white text-[10px] rounded hover:bg-teal-700 font-medium">Save Note</button>
+                                                        </div>
+                                                    </div>
+                                                `;
+                                            } else {
+                                                return `
+                                                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-100 text-[11px] space-y-1 group/comm">
+                                                        <div class="flex items-center justify-between text-[10px] text-slate-400">
+                                                            <span class="font-medium text-slate-600">${c.timestamp}</span>
+                                                            ${isEditUnlocked ? `
+                                                                <div class="flex items-center space-x-1.5 opacity-80 group-hover/comm:opacity-100 transition-opacity">
+                                                                    <button onclick="startEditComment('${item.id}', '${c.id}')" title="Edit Note & Time" class="hover:text-teal-600 text-slate-400"><i data-lucide="edit-2" class="w-3 h-3"></i></button>
+                                                                    <button onclick="deleteComment('${item.id}', '${c.id}')" title="Delete Note" class="hover:text-rose-600 text-slate-400"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                                                </div>
+                                                            ` : ''}
+                                                        </div>
+                                                        <p class="text-slate-700 whitespace-pre-wrap">${c.text}</p>
+                                                    </div>
+                                                `;
+                                            }
+                                        }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col justify-between min-w-[190px] flex-shrink-0 space-y-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 text-xs">
+                        <div class="bg-slate-50/80 border border-slate-200/60 rounded-xl p-2 space-y-1">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="wrench" class="w-3 h-3 text-slate-400"></i> T&A</span>
+                                <span class="font-semibold text-slate-800">${item.pic ? item.pic : '<span class="text-slate-400 font-normal italic">Not specified</span>'}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="monitor-cog" class="w-3 h-3 text-slate-400"></i> D&D</span>
+                                <span class="font-semibold text-slate-800">${item.dndPic ? item.dndPic : '<span class="text-slate-400 font-normal italic">Not specified</span>'}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="badge-dollar-sign" class="w-3 h-3 text-slate-400"></i> S&M</span>
+                                <span class="font-semibold text-slate-800">${item.smPic ? item.smPic : '<span class="text-slate-400 font-normal italic">Not specified</span>'}</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50/80 border border-slate-200/60 rounded-xl p-2 space-y-1">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 text-slate-400"></i> Logged</span>
+                                <span class="font-semibold text-slate-800">${dispDate1 ? dispDate1 : '<span class="text-slate-400 font-normal italic">Not specified</span>'}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="reply" class="w-3 h-3 text-slate-400"></i> Respond</span>
+                                <span class="font-semibold text-slate-800">${dispDate2 ? `${dispDate2}${daysRespond !== null ? `<span class="text-slate-400 font-normal">(${daysRespond}d)</span>` : ''}` : '<span class="text-slate-400 font-normal italic">Not specified</span>'}</span>
+                            </div>
+                            ${dispDate3 ? `
+                                <div class="flex items-center justify-between text-[11px] border-t border-slate-200/40 pt-1">
+                                    <span class="text-slate-500 font-medium flex items-center gap-1"><i data-lucide="check-circle" class="w-3 h-3 text-slate-400"></i> Closure</span>
+                                    <span class="font-semibold text-slate-800">${dispDate3}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="flex items-center justify-end">${timeBadge}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleCommentTab(itemId) {
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item) {
+                item.showComments = !item.showComments;
+                saveDataStorage(currentTab, data);
+                renderApp();
+            }
+        }
+
+        function addComment(itemId) {
+            const input = document.getElementById(`new-comment-${itemId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item) {
+                if (!item.comments) item.comments = [];
+                const now = new Date();
+                const rawDateStr = now.toISOString().split('T')[0];
+                const dateStr = formatDateToDisplay(rawDateStr);
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const timestamp = `${dateStr} ${timeStr}`;
+
+                item.comments.push({
+                    id: `comm-${Date.now()}`,
+                    text: text,
+                    timestamp: timestamp,
+                    editing: false
+                });
+
+                item.showComments = true;
+                saveDataStorage(currentTab, data);
+                renderApp();
+                showToast('Comment added with timestamp!');
+            }
+        }
+
+        function startEditComment(itemId, commentId) {
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item && item.comments) {
+                item.comments.forEach(c => {
+                    if (c.id === commentId) c.editing = true;
+                });
+                saveDataStorage(currentTab, data);
+                renderApp();
+            }
+        }
+
+        function cancelEditComment(itemId, commentId) {
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item && item.comments) {
+                item.comments.forEach(c => {
+                    if (c.id === commentId) c.editing = false;
+                });
+                saveDataStorage(currentTab, data);
+                renderApp();
+            }
+        }
+
+        function saveEditComment(itemId, commentId) {
+            const textInput = document.getElementById(`edit-text-${itemId}-${commentId}`);
+            const timeInput = document.getElementById(`edit-time-${itemId}-${commentId}`);
+
+            if (!textInput || !timeInput) return;
+
+            const updatedText = textInput.value.trim();
+            const updatedTime = timeInput.value.trim();
+
+            if (!updatedText) {
+                showToast('Comment text cannot be empty.');
+                return;
+            }
+
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item && item.comments) {
+                const comm = item.comments.find(c => c.id === commentId);
+                if (comm) {
+                    comm.text = updatedText;
+                    comm.timestamp = updatedTime;
+                    comm.editing = false;
+                    saveDataStorage(currentTab, data);
+                    renderApp();
+                    showToast('Note and timestamp updated!');
+                }
+            }
+        }
+
+        function deleteComment(itemId, commentId) {
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item && item.comments) {
+                item.comments = item.comments.filter(c => c.id !== commentId);
+                saveDataStorage(currentTab, data);
+                renderApp();
+                showToast('Comment deleted.');
+            }
+        }
+
+        function changeItemStatus(itemId, newStatus) {
+            if (!isEditUnlocked) return;
+            let data = getData(currentTab);
+            const item = data.find(i => i.id === itemId);
+            if (item) {
+                item.status = newStatus;
+                saveDataStorage(currentTab, data);
+                populateFilterDropdowns();
+                renderApp();
+                showToast(`Moved to ${newStatus}`);
+            }
+        }
+
+        function moveItemOrder(itemId, direction) {
+            if (!isEditUnlocked) return;
+            let data = getData(currentTab);
+            const index = data.findIndex(i => i.id === itemId);
+            if (index === -1) return;
+
+            const targetItem = data[index];
+            const sameStatusIndices = [];
+            data.forEach((item, idx) => {
+                const s1 = (item.status === 'Pending') ? 'KIV' : item.status;
+                const s2 = (targetItem.status === 'Pending') ? 'KIV' : targetItem.status;
+                if (s1 === s2) sameStatusIndices.push(idx);
+            });
+
+            const posInGroup = sameStatusIndices.indexOf(index);
+            if (direction === 'up' && posInGroup > 0) {
+                const swapIdx = sameStatusIndices[posInGroup - 1];
+                [data[index], data[swapIdx]] = [data[swapIdx], data[index]];
+            } else if (direction === 'down' && posInGroup < sameStatusIndices.length - 1) {
+                const swapIdx = sameStatusIndices[posInGroup + 1];
+                [data[index], data[swapIdx]] = [data[swapIdx], data[index]];
+            }
+
+            saveDataStorage(currentTab, data);
+            renderApp();
+        }
+
+        function openModal(editId = null) {
+            if (!isEditUnlocked) {
+                showToast('Unlock edit mode to perform this action.');
+                return;
+            }
+            const modal = document.getElementById('itemModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('itemForm');
+            const statusSelect = document.getElementById('statusSegment');
+
+            const isIssue = currentTab === 'issues';
+
+            document.getElementById('issue-specific-fields').classList.toggle('hidden', !isIssue);
+            document.getElementById('eval-specific-fields').classList.toggle('hidden', isIssue);
+
+            document.getElementById('label-product').innerText = isIssue ? 'Product Complained' : 'Product Evaluation';
+            document.getElementById('label-details').innerText = isIssue ? 'Feedback Details' : 'Evaluation Objectives';
+
+            const statuses = isIssue ? ['Ongoing', 'KIV', 'Closed'] : ['In Progress', 'KIV', 'Completed'];
+            statusSelect.innerHTML = statuses.map(s => `<option value="${s}">${s}</option>`).join('');
+
+            form.reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('itemType').value = currentTab;
+
+            if (editId) {
+                title.innerText = isIssue ? 'Edit Issue' : 'Edit Evaluation';
+                const data = getData(currentTab);
+                const item = data.find(i => i.id === editId);
+                if (item) {
+                    document.getElementById('itemId').value = item.id;
+                    document.getElementById('product').value = item.product || '';
+                    document.getElementById('pic').value = item.pic || '';
+                    document.getElementById('dndPic').value = item.dndPic || '';
+                    document.getElementById('smPic').value = item.smPic || '';
+                    document.getElementById('companyName').value = item.companyName || '';
+                    document.getElementById('companyLocation').value = item.companyLocation || '';
+                    document.getElementById('productNumber').value = item.productNumber || '';
+                    document.getElementById('device').value = item.device || '';
+                    document.getElementById('feedbackDetails').value = item.feedbackDetails || '';
+                    document.getElementById('date1').value = item.date1 || '';
+                    document.getElementById('date2').value = item.date2 || '';
+                    document.getElementById('date3').value = item.date3 || '';
+                    document.getElementById('statusSegment').value = (item.status === 'Pending') ? 'KIV' : item.status;
+
+                    if (isIssue) {
+                        document.getElementById('actionTaken').value = item.actionTaken || '';
+                        document.getElementById('rootCause').value = item.rootCause || '';
+                    } else {
+                        document.getElementById('currentFindings').value = item.currentFindings || '';
+                        document.getElementById('nextSteps').value = item.nextSteps || '';
+                    }
+                }
+            } else {
+                title.innerText = isIssue ? 'Add New Issue' : 'Add New Evaluation';
+                document.getElementById('date1').value = new Date().toISOString().split('T')[0];
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+        }
+
+        function editItem(id) {
+            openModal(id);
+        }
+
+        function saveItem(e) {
+            e.preventDefault();
+            if (!isEditUnlocked) return;
+
+            const id = document.getElementById('itemId').value;
+            const type = currentTab;
+            let data = getData(type);
+
+            const isIssue = type === 'issues';
+
+            const newItem = {
+                id: id || `${type === 'issues' ? 'iss' : 'eval'}-${Date.now()}`,
+                product: document.getElementById('product').value,
+                pic: document.getElementById('pic').value,
+                dndPic: document.getElementById('dndPic').value,
+                smPic: document.getElementById('smPic').value,
+                companyName: document.getElementById('companyName').value,
+                companyLocation: document.getElementById('companyLocation').value,
+                productNumber: document.getElementById('productNumber').value,
+                device: document.getElementById('device').value,
+                feedbackDetails: document.getElementById('feedbackDetails').value,
+                date1: document.getElementById('date1').value,
+                date2: document.getElementById('date2').value,
+                date3: document.getElementById('date3').value,
+                status: document.getElementById('statusSegment').value,
+                comments: id ? (data.find(i => i.id === id)?.comments || []) : []
+            };
+
+            if (isIssue) {
+                newItem.actionTaken = document.getElementById('actionTaken').value;
+                newItem.rootCause = document.getElementById('rootCause').value;
+            } else {
+                newItem.currentFindings = document.getElementById('currentFindings').value;
+                newItem.nextSteps = document.getElementById('nextSteps').value;
+            }
+
+            if (id) {
+                const idx = data.findIndex(i => i.id === id);
+                if (idx !== -1) data[idx] = { ...data[idx], ...newItem };
+            } else {
+                data.unshift(newItem);
+            }
+
+            saveDataStorage(type, data);
+            closeModal();
+            populateFilterDropdowns();
+            renderApp();
+            showToast(id ? 'Record updated!' : 'New record created!');
+        }
+
+        function deleteItem(id) {
+            if (!isEditUnlocked) return;
+            openConfirmModal('Delete Record', 'Are you sure you want to permanently delete this entry?', () => {
+                let data = getData(currentTab);
+                data = data.filter(i => i.id !== id);
+                saveDataStorage(currentTab, data);
+                populateFilterDropdowns();
+                renderApp();
+                showToast('Record deleted.');
+            });
+        }
+
+        function openConfirmModal(title, msg, callback) {
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmMessage').innerText = msg;
+            pendingConfirmCallback = callback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal(result) {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (result && pendingConfirmCallback) {
+                pendingConfirmCallback();
+            }
+            pendingConfirmCallback = null;
+        }
+
+        function openExportModal() {
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        async function browseExportDirectory() {
+            if ('showDirectoryPicker' in window) {
+                try {
+                    selectedFolderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    document.getElementById('exportFolderPathDisplay').innerText = `Folder: ${selectedFolderHandle.name}`;
+                    document.getElementById('exportFolderNote').innerHTML = `<span class="text-emerald-600 font-semibold">✓ Selected target folder: ${selectedFolderHandle.name}</span>`;
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        showToast('Folder access cancelled or denied.');
+                    }
+                }
+            } else {
+                alert('Directory picker API is not supported in this browser environment. Export will automatically save to your default browser Downloads folder.');
+            }
+        }
+
+        async function processExport() {
+            const isEncrypted = document.getElementById('encryptExportCheckbox').checked;
+            const password = document.getElementById('exportPasswordInput').value;
+
+            const exportObj = {
+                timestamp: new Date().toISOString(),
+                issues: getData('issues'),
+                evaluations: getData('evaluations')
+            };
+
+            const jsonStr = JSON.stringify(exportObj, null, 2);
+            let finalContent = jsonStr;
+            let filename = `data.json`;
+
+            if (isEncrypted) {
+                if (!password) {
+                    showToast('Please set an encryption password.');
+                    return;
+                }
+                const encObj = await encryptData(jsonStr, password);
+                finalContent = JSON.stringify(encObj, null, 2);
+                filename = `tracker_backup_encrypted_${new Date().toISOString().slice(0, 10)}.json`;
+            }
+
+            if (selectedFolderHandle) {
+                try {
+                    const newFileHandle = await selectedFolderHandle.getFileHandle(filename, { create: true });
+                    const writable = await newFileHandle.createWritable();
+                    await writable.write(finalContent);
+                    await writable.close();
+                    closeExportModal();
+                    showToast(`Saved to folder: ${filename}`);
+                    return;
+                } catch (err) {
+                    showToast('Failed to write file to selected directory. Falling back to download.');
+                }
+            }
+
+            const blob = new Blob([finalContent], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            closeExportModal();
+            showToast('Backup exported successfully!');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const content = JSON.parse(e.target.result);
+                    if (content.encrypted) {
+                        pendingImportPayload = content;
+                        document.getElementById('importPasswordInput').value = '';
+                        document.getElementById('importErrorMsg').classList.add('hidden');
+                        document.getElementById('importAuthModal').classList.remove('hidden');
+                        setTimeout(() => document.getElementById('importPasswordInput').focus(), 100);
+                    } else if (content.issues && content.evaluations) {
+                        saveDataStorage('issues', content.issues);
+                        saveDataStorage('evaluations', content.evaluations);
+                        populateFilterDropdowns();
+                        renderApp();
+                        showToast('Backup restored successfully!');
+                    } else {
+                        showToast('Invalid backup file structure.');
+                    }
+                } catch (err) {
+                    showToast('Error parsing import file.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function closeImportAuthModal() {
+            document.getElementById('importAuthModal').classList.add('hidden');
+            pendingImportPayload = null;
+        }
+
+        async function verifyAndDecryptImport() {
+            if (!pendingImportPayload) return;
+            const pass = document.getElementById('importPasswordInput').value;
+            const decryptedText = await decryptData(pendingImportPayload, pass);
+
+            if (decryptedText) {
+                try {
+                    const content = JSON.parse(decryptedText);
+                    if (content.issues && content.evaluations) {
+                        saveDataStorage('issues', content.issues);
+                        saveDataStorage('evaluations', content.evaluations);
+                        closeImportAuthModal();
+                        populateFilterDropdowns();
+                        renderApp();
+                        showToast('Encrypted backup decrypted and restored!');
+                    } else {
+                        document.getElementById('importErrorMsg').innerText = 'Decrypted content is invalid.';
+                        document.getElementById('importErrorMsg').classList.remove('hidden');
+                    }
+                } catch (e) {
+                    document.getElementById('importErrorMsg').innerText = 'Failed to parse decrypted data.';
+                    document.getElementById('importErrorMsg').classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('importErrorMsg').innerText = 'Decryption failed. Incorrect password.';
+                document.getElementById('importErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        let realtimeSocket = null;
+        let pollTimer = null;
+        let lastRemoteUpdatedAt = null;
+        let lastLocalPushAt = 0;
+
+        function hasUserActiveFormOrNoteEdit() {
+            const modalOpen = !document.getElementById('itemModal').classList.contains('hidden');
+            const authOpen = !document.getElementById('authModal').classList.contains('hidden');
+            const exportOpen = !document.getElementById('exportModal').classList.contains('hidden');
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const typingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+            return modalOpen || authOpen || exportOpen || typingInInput;
+        }
+
+        function applyCloudPayload(row, { fromRealtime = false, showNotification = false } = {}) {
+            if (!row || !row.issues || !row.evaluations) return false;
+            if (row.updated_at && row.updated_at === lastRemoteUpdatedAt) return false;
+            // Ignore echo of our own save within 2.5 seconds
+            if (fromRealtime && (Date.now() - lastLocalPushAt < 2500)) {
+                lastRemoteUpdatedAt = row.updated_at || lastRemoteUpdatedAt;
+                return false;
+            }
+            if (fromRealtime && hasUserActiveFormOrNoteEdit()) {
+                return false;
+            }
+
+            const prevIssues = localStorage.getItem('tracker_issues');
+            const prevEvals = localStorage.getItem('tracker_evaluations');
+            const nextIssues = JSON.stringify(row.issues);
+            const nextEvals = JSON.stringify(row.evaluations);
+
+            lastRemoteUpdatedAt = row.updated_at || new Date().toISOString();
+            if (prevIssues === nextIssues && prevEvals === nextEvals) {
+                updateCloudStatusUI('synced');
+                return false;
+            }
+
+            localStorage.setItem('tracker_issues', nextIssues);
+            localStorage.setItem('tracker_evaluations', nextEvals);
+            populateFilterDropdowns();
+            renderApp();
+            updateCloudStatusUI('synced');
+            if (showNotification) showToast('Synced latest data from cloud!');
+            else if (fromRealtime) showToast('Live update received from teammate.');
+            return true;
+        }
+
+        function setupLiveSyncListeners() {
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+            if (realtimeSocket) {
+                try { realtimeSocket.close(); } catch (_) {}
+                realtimeSocket = null;
+            }
+
+            const cfg = getCloudConfig();
+            if (!cfg.enabled || !isAutoRefreshEnabled()) return;
+
+            // 1. Background polling every 15s (pauses while tab is hidden)
+            pollTimer = setInterval(() => {
+                if (document.visibilityState === 'visible' && !hasUserActiveFormOrNoteEdit()) {
+                    syncCloudData(false, { silentAuto: true });
+                }
+            }, 15000);
+
+            // 2. Supabase Realtime WebSocket for instant updates
+            try {
+                const wsUrl = cfg.url.replace(/^https?:\/\//i, (m) => m.toLowerCase().startsWith('https') ? 'wss://' : 'ws://')
+                    + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.key)}&vsn=1.0.0`;
+                const ws = new WebSocket(wsUrl);
+                realtimeSocket = ws;
+
+                const heartbeat = setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' }));
+                    }
+                }, 25000);
+
+                ws.onopen = () => {
+                    ws.send(JSON.stringify({
+                        topic: `realtime:public:${CLOUD_TABLE}:id=eq.${CLOUD_ROW_ID}`,
+                        event: 'phx_join',
+                        payload: {
+                            config: {
+                                postgres_changes: [{ event: '*', schema: 'public', table: CLOUD_TABLE, filter: `id=eq.${CLOUD_ROW_ID}` }]
+                            }
+                        },
+                        ref: 'join-1'
+                    }));
+                };
+
+                ws.onmessage = (evt) => {
+                    try {
+                        const msg = JSON.parse(evt.data);
+                        const rec = msg?.payload?.data?.record || msg?.payload?.record;
+                        if (rec && rec.issues && rec.evaluations) {
+                            applyCloudPayload(rec, { fromRealtime: true });
+                        }
+                    } catch (_) {}
+                };
+
+                ws.onclose = () => clearInterval(heartbeat);
+            } catch (err) {
+                console.warn('Realtime websocket unavailable, polling remains active:', err);
+            }
+        }
+
+        // Sync from Supabase if configured; otherwise fall back to ./data.json
+        async function syncCloudData(showNotification = false, { silentAuto = false } = {}) {
+            const cfg = getCloudConfig();
+            if (cfg.enabled) {
+                try {
+                    const res = await fetch(
+                        `${cfg.url}/rest/v1/${CLOUD_TABLE}?id=eq.${encodeURIComponent(CLOUD_ROW_ID)}&select=issues,evaluations,updated_at`,
+                        {
+                            cache: 'no-store',
+                            headers: {
+                                'apikey': cfg.key,
+                                'Authorization': `Bearer ${cfg.key}`
+                            }
+                        }
+                    );
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const rows = await res.json();
+                    if (Array.isArray(rows) && rows.length > 0 && rows[0].issues && rows[0].evaluations) {
+                        const changed = applyCloudPayload(rows[0], { fromRealtime: false, showNotification });
+                        if (!changed && showNotification) showToast('Already up to date with cloud!');
+                        return;
+                    }
+                    // Row does not exist yet on fresh table: seed it from current/local data
+                    lastLocalPushAt = Date.now();
+                    await pushToCloud(false);
+                    if (showNotification) showToast('Initialized cloud database with current data!');
+                    return;
+                } catch (err) {
+                    if (!silentAuto) console.warn('Cloud fetch failed, falling back to data.json/local:', err);
+                    updateCloudStatusUI('error');
+                    if (silentAuto) return;
+                }
+            }
+
+            if (silentAuto) return;
+
+            try {
+                const response = await fetch('./data.json', { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const content = await response.json();
+                if (content.issues && content.evaluations) {
+                    localStorage.setItem('tracker_issues', JSON.stringify(content.issues));
+                    localStorage.setItem('tracker_evaluations', JSON.stringify(content.evaluations));
+                    populateFilterDropdowns();
+                    renderApp();
+                    if (showNotification) showToast('Synced latest data from data.json!');
+                }
+            } catch (err) {
+                if (showNotification) showToast('Using local browser data.');
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && getCloudConfig().enabled && isAutoRefreshEnabled() && !hasUserActiveFormOrNoteEdit()) {
+                syncCloudData(false, { silentAuto: true });
+            }
+        });
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', async () => {
+            populateFilterDropdowns();
+            updateSecurityUI();
+            updateCloudStatusUI();
+            renderApp();
+            await syncCloudData(false);
+            setupLiveSyncListeners();
+        });
+    </script>
+</body>
+</html>
